@@ -486,21 +486,30 @@ async function loadIdeas() {
   else console.error("loadIdeas:", error.message);
 }
 
+// One line per idea (status · title · area · who/when); click a row to expand its details and
+// example. Open rows are remembered so a realtime reload doesn't collapse them.
+const openIdeas = new Set();
 function renderIdeas() {
   const wrap = document.getElementById("ideas-wrap");
   if (!ideas.length) { wrap.innerHTML = '<div class="empty-state">No ideas yet.</div>'; return; }
   const sorted = [...ideas].sort((a, b) => IDEA_ORDER.indexOf(a.status) - IDEA_ORDER.indexOf(b.status));
-  wrap.innerHTML = `<div class="ideas-grid">${sorted.map(i => `
-    <div class="idea-card">
-      <div class="idea-top">
+  wrap.innerHTML = `<div class="ideas-list">${sorted.map(i => `
+    <details class="idea-row" data-id="${escapeHtml(i.id)}"${openIdeas.has(i.id) ? " open" : ""}>
+      <summary>
         <span class="idea-status s-${escapeHtml(i.status)}">${IDEA_STATUSES[i.status] || escapeHtml(i.status)}</span>
+        <span class="idea-title">${escapeHtml(i.title)}</span>
         ${i.area ? `<span class="idea-area">${escapeHtml(i.area)}</span>` : ""}
         <span class="idea-meta">${escapeHtml(ownerName(i.owner_id))} · ${new Date(i.created_at).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })}</span>
+      </summary>
+      <div class="idea-body">
+        ${i.details ? `<div class="idea-details">${escapeHtml(i.details)}</div>` : ""}
+        ${i.example ? `<div class="idea-example-label">Example</div><blockquote class="idea-example">${escapeHtml(i.example)}</blockquote>` : ""}
+        ${!i.details && !i.example ? `<div class="idea-details muted">No details yet.</div>` : ""}
       </div>
-      <div class="idea-title">${escapeHtml(i.title)}</div>
-      ${i.details ? `<div class="idea-details">${escapeHtml(i.details)}</div>` : ""}
-      ${i.example ? `<div class="idea-example-label">Example</div><blockquote class="idea-example">${escapeHtml(i.example)}</blockquote>` : ""}
-    </div>`).join("")}</div>`;
+    </details>`).join("")}</div>`;
+  wrap.querySelectorAll(".idea-row").forEach(d => d.addEventListener("toggle", () => {
+    if (d.open) openIdeas.add(d.dataset.id); else openIdeas.delete(d.dataset.id);
+  }));
 }
 
 // ---------- Orders ("waiting on" factories) ----------
