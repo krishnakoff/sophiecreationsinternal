@@ -523,6 +523,22 @@ th.cash-amount{ font-family:var(--font-body); }
 .idea-row[open] .idea-title{ white-space:normal; }
 .idea-details{ font-size:13px; color:var(--ink); white-space:pre-wrap; margin-bottom:8px; }
 .idea-example-label{ font-size:11px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; color:var(--muted); margin:6px 0 4px; }
+/* ---------- B2C SM tab (reuses .idea-row) ---------- */
+.b2csm-ref{ flex:none; font-size:12px; font-weight:600; color:var(--accent); text-decoration:none; white-space:nowrap; }
+.b2csm-ref:hover{ text-decoration:underline; }
+.b2csm-posted{ flex:none; appearance:none; border:1px solid var(--hairline); background:var(--panel-2); color:var(--muted); font-family:inherit; font-size:11px; font-weight:700; padding:2px 8px; border-radius:999px; cursor:pointer; white-space:nowrap; }
+.b2csm-posted.is-posted{ background:var(--emerald-tint); color:var(--emerald); border-color:transparent; }
+.b2csm-posted:disabled{ cursor:default; opacity:.8; }
+.b2csm-link-full{ font-size:12.5px; margin:4px 0 8px; overflow-wrap:anywhere; }
+.b2csm-link-full a{ color:var(--accent); }
+.b2csm-form{ margin-top:12px; display:grid; gap:8px; padding:14px 16px; background:var(--panel); border:1px solid var(--hairline); border-radius:12px; box-shadow:var(--shadow); }
+.b2csm-form input:not([type=checkbox]), .b2csm-form textarea{ width:100%; box-sizing:border-box; font:inherit; font-size:14px; color:var(--ink); background:var(--paper); border:1px solid var(--hairline); border-radius:7px; padding:8px 10px; }
+.b2csm-form textarea{ resize:vertical; }
+.b2csm-check{ display:flex; align-items:center; gap:6px; font-size:13px; color:var(--ink); }
+.b2csm-form-actions{ display:flex; gap:8px; align-items:center; }
+.b2csm-form-actions .add-item-btn{ margin-top:0; }
+.b2csm-save{ appearance:none; border:0; background:var(--accent); color:#fff; font-family:inherit; font-size:12.5px; font-weight:700; padding:8px 16px; border-radius:7px; cursor:pointer; }
+.b2csm-save:disabled{ opacity:.6; }
 .idea-example{ margin:0; padding:8px 12px; border-left:3px solid var(--accent); background:var(--panel-2); border-radius:0 8px 8px 0; font-size:13px; font-style:italic; white-space:pre-wrap; }
 .pf-internal{ margin-left:6px; padding:1px 6px; border-radius:999px; background:#FCE5CD; color:#8a4a12; font-size:10px; letter-spacing:0; text-transform:none; }
 .pf-pricing{ background:var(--panel); border:1px solid var(--hairline); border-radius:10px; padding:10px 12px; }
