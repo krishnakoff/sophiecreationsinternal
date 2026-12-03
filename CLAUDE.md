@@ -800,6 +800,28 @@ curl -s -X POST "$SUPABASE_URL/rest/v1/ideas" \
   -d '{"owner_id": "<id>", "title": "...", "area": "...", "details": "...", "example": "..."}'
 ```
 
+## B2C SM tab (B2C social media content ideas)
+
+Table `public.b2c_sm` (migration `migrations/2026-12-03-b2c-sm.sql`), shown on the **B2C SM** tab
+as one line per idea (Series/One-off · title · Reference ↗ · Posted/Not posted); clicking a row
+expands the full concept. Same access model as Ideas: everyone signed in reads all rows, writes
+are own-row only. In the app you can add an idea (**+ New idea**) and click the Posted pill on
+your own rows. When Krishna says "add to B2C SM", "content idea", "reel idea" etc., insert a row
+here — not in `ideas` and not in the to-do list:
+
+- `series` — `true` if it's part of a recurring series, else `false` (one-off).
+- `title` — short name in his words.
+- `concept` — the whole idea: hook, shots, script, caption, products to feature — all the long text.
+- `reference_link` — inspiration post/video URL (blank if none).
+- `posted` — `false` until it's live; flip to `true` when he says it's been posted.
+
+```bash
+curl -s -X POST "$SUPABASE_URL/rest/v1/b2c_sm" \
+  -H "apikey: $SERVICE_KEY" -H "Authorization: Bearer $SERVICE_KEY" \
+  -H "Content-Type: application/json" -H "Prefer: return=representation" \
+  -d '{"owner_id": "<id>", "series": false, "title": "...", "concept": "...", "reference_link": "..."}'
+```
+
 ## Other rules
 
 - Never touch the seed/schema RLS policies without checking with Krishna first — they're what

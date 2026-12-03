@@ -130,7 +130,7 @@ if (lastTab && document.getElementById("view-" + lastTab)) switchTab(lastTab);
 
 // ---------- data + realtime ----------
 async function loadAll() {
-  await Promise.all([loadLeads(), loadOutline(), loadOutboundStats(), loadMusts(), loadTeam(), loadOrders(), loadB2c(), loadCash(), loadOutreach(), loadNumbers(), loadIdeas()]);
+  await Promise.all([loadLeads(), loadOutline(), loadOutboundStats(), loadMusts(), loadTeam(), loadOrders(), loadB2c(), loadCash(), loadOutreach(), loadNumbers(), loadIdeas(), loadB2cSm()]);
   subscribeRealtime();
 }
 
@@ -162,6 +162,12 @@ function subscribeRealtime() {
     .subscribe();
   sb.channel("public:ideas")
     .on("postgres_changes", { event: "*", schema: "public", table: "ideas" }, loadIdeas)
+    .subscribe();
+  sb.channel("public:b2c_sm")
+    .on("postgres_changes", { event: "*", schema: "public", table: "b2c_sm" }, () => {
+      if (b2cSmFormOpen) return; // don't wipe a half-typed new idea
+      loadB2cSm();
+    })
     .subscribe();
   sb.channel("public:orders")
     .on("postgres_changes", { event: "*", schema: "public", table: "orders" }, loadOrders)
@@ -510,6 +516,96 @@ function renderIdeas() {
   wrap.querySelectorAll(".idea-row").forEach(d => d.addEventListener("toggle", () => {
     if (d.open) openIdeas.add(d.dataset.id); else openIdeas.delete(d.dataset.id);
   }));
+}
+
+// ---------- B2C SM (social media content ideas) ----------
+// Same click-to-expand list as Ideas. Collapsed: series · title · reference link · posted.
+// Expanded: the full concept. Company-wide read; you can add rows and flip Posted on your own.
+let b2cSm = [];
+const openB2cSm = new Set();
+let b2cSmFormOpen = false;
+async function loadB2cSm() {
+  const { data, error } = await sb.from("b2c_sm").select("*").order("position").order("created_at", { ascending: false });
+  if (!error) { b2cSm = data || []; renderB2cSm(); }
+  else console.error("loadB2cSm:", error.message);
+}
+function safeUrl(u) {
+  const s = String(u || "").trim();
+  if (!s) return "";
+  const withScheme = /^[a-z][a-z0-9+.-]*:/i.test(s) ? s : "https://" + s;
+  return /^https?:\/\//i.test(withScheme) ? withScheme : "";
+}
+function renderB2cSm() {
+  const wrap = document.getElementById("b2csm-wrap");
+  if (!wrap) return;
+  const me = session && session.user.id;
+  // Not-yet-posted first, then posted; newest first within each (load order already newest first).
+  const sorted = [...b2cSm].sort((a, b) => Number(a.posted) - Number(b.posted));
+  const form = b2cSmFormOpen ? `
+    <form class="b2csm-form" id="b2csm-form">
+      <input name="title" placeholder="Title" required>
+      <label class="b2csm-check"><input type="checkbox" name="series"> Series</label>
+      <input name="reference_link" placeholder="Reference link (optional)">
+      <textarea name="concept" rows="5" placeholder="Concept — the whole idea"></textarea>
+      <div class="b2csm-form-actions">
+        <button type="submit" class="b2csm-save">Save</button>
+        <button type="button" class="add-item-btn" id="b2csm-cancel">Cancel</button>
+      </div>
+    </form>` : `<button type="button" class="add-item-btn" id="b2csm-add">+ New idea</button>`;
+  const rows = sorted.map(i => {
+    const url = safeUrl(i.reference_link);
+    const mine = i.owner_id === me;
+    return `
+    <details class="idea-row b2csm-row" data-id="${escapeHtml(i.id)}"${openB2cSm.has(i.id) ? " open" : ""}>
+      <summary>
+        <span class="idea-status ${i.series ? "s-planned" : "s-parked"}">${i.series ? "Series" : "One-off"}</span>
+        <span class="idea-title">${escapeHtml(i.title)}</span>
+        ${url ? `<a class="b2csm-ref" href="${escapeHtml(url)}" target="_blank" rel="noopener">Reference ↗</a>` : ""}
+        <button type="button" class="b2csm-posted${i.posted ? " is-posted" : ""}" data-id="${escapeHtml(i.id)}"${mine ? "" : " disabled"} title="${mine ? "Click to toggle" : "Only the person who added this can change it"}">${i.posted ? "Posted" : "Not posted"}</button>
+      </summary>
+      <div class="idea-body">
+        ${i.concept ? `<div class="idea-details">${escapeHtml(i.concept)}</div>` : `<div class="idea-details muted">No concept written yet.</div>`}
+        ${url ? `<div class="b2csm-link-full"><a href="${escapeHtml(url)}" target="_blank" rel="noopener">${escapeHtml(i.reference_link)}</a></div>` : ""}
+        <div class="idea-meta">${escapeHtml(ownerName(i.owner_id))} · ${new Date(i.created_at).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })}</div>
+      </div>
+    </details>`;
+  }).join("");
+  wrap.innerHTML = form + (b2cSm.length ? `<div class="ideas-list">${rows}</div>` : '<div class="empty-state">No social media ideas yet.</div>');
+
+  wrap.querySelectorAll(".b2csm-row").forEach(d => d.addEventListener("toggle", () => {
+    if (d.open) openB2cSm.add(d.dataset.id); else openB2cSm.delete(d.dataset.id);
+  }));
+  // Clicks on the link / Posted pill shouldn't also expand or collapse the row.
+  wrap.querySelectorAll(".b2csm-ref").forEach(a => a.addEventListener("click", e => e.stopPropagation()));
+  wrap.querySelectorAll(".b2csm-posted").forEach(btn => btn.addEventListener("click", async e => {
+    e.preventDefault(); e.stopPropagation();
+    if (btn.disabled) return;
+    const row = b2cSm.find(r => r.id === btn.dataset.id);
+    if (!row) return;
+    row.posted = !row.posted; renderB2cSm();
+    const { error } = await sb.from("b2c_sm").update({ posted: row.posted }).eq("id", row.id);
+    if (error) { alert("Couldn't update: " + error.message); loadB2cSm(); }
+  }));
+  const add = document.getElementById("b2csm-add");
+  if (add) add.addEventListener("click", () => { b2cSmFormOpen = true; renderB2cSm(); document.querySelector("#b2csm-form input[name=title]").focus(); });
+  const cancel = document.getElementById("b2csm-cancel");
+  if (cancel) cancel.addEventListener("click", () => { b2cSmFormOpen = false; renderB2cSm(); });
+  const f = document.getElementById("b2csm-form");
+  if (f) f.addEventListener("submit", async e => {
+    e.preventDefault();
+    const fd = new FormData(f);
+    const title = String(fd.get("title") || "").trim();
+    if (!title) return;
+    f.querySelector(".b2csm-save").disabled = true;
+    const { error } = await sb.from("b2c_sm").insert({
+      owner_id: session.user.id, title, series: fd.get("series") === "on",
+      reference_link: String(fd.get("reference_link") || "").trim(),
+      concept: String(fd.get("concept") || "").trim()
+    });
+    if (error) { alert("Couldn't save: " + error.message); f.querySelector(".b2csm-save").disabled = false; return; }
+    b2cSmFormOpen = false;
+    loadB2cSm();
+  });
 }
 
 // ---------- Orders ("waiting on" factories) ----------
