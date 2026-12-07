@@ -19,7 +19,22 @@ const OWNERS = [
   { id: "87133383-89c3-468e-96b5-1cce2455edc7", name: "Krishna" },
   { id: "cd66a924-67ec-4ecf-90a9-54edc57d3966", name: "Sanjay" }
 ];
-function ownerName(id) { return (OWNERS.find(o => o.id === id) || {}).name || "Unknown"; }
+function ownerName(id) { return (OWNERS.find(o => o.id === id) || {}).name || roleNames[id] || "Unknown"; }
+
+// ---------- roles (public.app_roles: admin / director / social_media) ----------
+// The database enforces access (RLS); this only shapes the UI. social_media sees the B2C SM tab only.
+let currentRole = null;
+let roleNames = {};
+async function loadRole() {
+  const { data, error } = await sb.from("app_roles").select("user_id, role, display_name");
+  if (error) console.error("loadRole:", error.message);
+  roleNames = {};
+  (data || []).forEach(r => { roleNames[r.user_id] = r.display_name; });
+  const me = (data || []).find(r => r.user_id === session.user.id);
+  currentRole = me ? me.role : null;
+  document.body.classList.remove("role-admin", "role-director", "role-social_media", "role-none");
+  document.body.classList.add("role-" + (currentRole || "none"));
+}
 function isOwnData() { return viewingOwnerId === session.user.id; }
 
 let session = null;
@@ -82,8 +97,18 @@ function renderShell() {
     loginScreen.hidden = true;
     app.hidden = false;
     if (!viewingOwnerId) viewingOwnerId = session.user.id;
-    renderOwnerSwitch();
-    loadAll();
+    loadRole().then(() => {
+      document.getElementById("no-access").hidden = !!currentRole;
+      if (!currentRole) return;
+      if (currentRole === "social_media") {
+        switchTab("b2csm");
+        loadB2cSm();
+        subscribeRealtime();
+        return;
+      }
+      renderOwnerSwitch();
+      loadAll();
+    });
   } else {
     loginScreen.hidden = false;
     app.hidden = true;
@@ -137,6 +162,12 @@ async function loadAll() {
 function subscribeRealtime() {
   if (realtimeReady) return;
   realtimeReady = true;
+  if (currentRole === "social_media") {
+    sb.channel("public:b2c_sm")
+      .on("postgres_changes", { event: "*", schema: "public", table: "b2c_sm" }, () => { if (!b2cSmFormOpen) loadB2cSm(); })
+      .subscribe();
+    return;
+  }
   sb.channel("public:leads")
     .on("postgres_changes", { event: "*", schema: "public", table: "leads" }, loadLeads)
     .subscribe();
@@ -554,7 +585,7 @@ function renderB2cSm() {
     </form>` : `<button type="button" class="add-item-btn" id="b2csm-add">+ New idea</button>`;
   const rows = sorted.map(i => {
     const url = safeUrl(i.reference_link);
-    const mine = i.owner_id === me;
+    const mine = i.owner_id === me || currentRole === "social_media"; // social media can tick off anyone's idea
     return `
     <details class="idea-row b2csm-row" data-id="${escapeHtml(i.id)}"${openB2cSm.has(i.id) ? " open" : ""}>
       <summary>
