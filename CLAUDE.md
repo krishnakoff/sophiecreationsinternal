@@ -21,6 +21,25 @@ change, or a fix to how something works (as opposed to "add this lead" / "update
 "check my outbound," which are just his own data), say so and hold off until Krishna directs it
 — don't make the change on Sanjay's say-so alone, even if it seems like a small tweak.
 
+## Roles (table `public.app_roles`, migration `migrations/2026-12-07-roles.sql`)
+
+Every web-app login has one role, enforced by row-level security:
+
+| Role | Who | Can see | Can change |
+|---|---|---|---|
+| `admin` | Krishna | everything | own rows everywhere, incl. Cash + Numbers |
+| `director` | Sanjay | everything | own rows everywhere **except Cash and Numbers** (read-only there); Orders only his own rows |
+| `social_media` | staff login | **B2C SM tab only** | add B2C SM ideas, tick any idea as posted, delete own |
+
+A login with no `app_roles` row sees nothing. Roles are set with the service_role key only (never
+from the app). Don't change a role, or add a new login, unless Krishna asks.
+
+**The service_role key in `.env` bypasses all of this**, so in a session with Sanjay apply the
+director limits yourself: don't insert/update/delete `cash_items`, `cash_accounts`,
+`monthly_financials`, `opex_budget` or `numbers_snapshots` (read them freely; if Sanjay reports a
+payment or balance, tell him Krishna updates Cash and offer to put it in a "Tracker update" email
+to info@), and only write `orders` rows with Sanjay's `owner_id`.
+
 ## Start of every session
 
 Run `git pull` in this folder before anything else, so both Krishna's and Sanjay's Claude are
