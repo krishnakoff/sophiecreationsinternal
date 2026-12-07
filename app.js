@@ -555,6 +555,7 @@ function renderIdeas() {
 let b2cSm = [];
 const openB2cSm = new Set();
 let b2cSmFormOpen = false;
+let b2cSmPostedOpen = false;
 async function loadB2cSm() {
   const { data, error } = await sb.from("b2c_sm").select("*").order("position").order("created_at", { ascending: false });
   if (!error) { b2cSm = data || []; renderB2cSm(); }
@@ -570,8 +571,12 @@ function renderB2cSm() {
   const wrap = document.getElementById("b2csm-wrap");
   if (!wrap) return;
   const me = session && session.user.id;
-  // Not-yet-posted first, then posted; newest first within each (load order already newest first).
-  const sorted = [...b2cSm].sort((a, b) => Number(a.posted) - Number(b.posted));
+  // Krishna's unposted ideas are pinned at the top, then everyone else's unposted ideas; posted ideas
+  // drop into a collapsed "Posted" section at the bottom. Newest first within each (load order).
+  const KRISHNA_ID = (OWNERS.find(o => o.name === "Krishna") || {}).id;
+  const pinned = b2cSm.filter(i => !i.posted && i.owner_id === KRISHNA_ID);
+  const open = b2cSm.filter(i => !i.posted && i.owner_id !== KRISHNA_ID);
+  const posted = b2cSm.filter(i => i.posted);
   const form = b2cSmFormOpen ? `
     <form class="b2csm-form" id="b2csm-form">
       <input name="title" placeholder="Title" required>
@@ -583,12 +588,14 @@ function renderB2cSm() {
         <button type="button" class="add-item-btn" id="b2csm-cancel">Cancel</button>
       </div>
     </form>` : `<button type="button" class="add-item-btn" id="b2csm-add">+ New idea</button>`;
-  const rows = sorted.map(i => {
+  const rowHtml = i => {
     const url = safeUrl(i.reference_link);
+    const isPinned = !i.posted && i.owner_id === KRISHNA_ID;
     const mine = i.owner_id === me || currentRole === "social_media"; // social media can tick off anyone's idea
     return `
-    <details class="idea-row b2csm-row" data-id="${escapeHtml(i.id)}"${openB2cSm.has(i.id) ? " open" : ""}>
+    <details class="idea-row b2csm-row${isPinned ? " is-pinned" : ""}" data-id="${escapeHtml(i.id)}"${openB2cSm.has(i.id) ? " open" : ""}>
       <summary>
+        ${isPinned ? `<span class="b2csm-pin" title="Pinned by Krishna until posted">📌</span>` : ""}
         <span class="idea-status ${i.series ? "s-planned" : "s-parked"}">${i.series ? "Series" : "One-off"}</span>
         <span class="idea-title">${escapeHtml(i.title)}</span>
         ${url ? `<a class="b2csm-ref" href="${escapeHtml(url)}" target="_blank" rel="noopener">Reference ↗</a>` : ""}
@@ -600,8 +607,19 @@ function renderB2cSm() {
         <div class="idea-meta">${escapeHtml(ownerName(i.owner_id))} · ${new Date(i.created_at).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })}</div>
       </div>
     </details>`;
-  }).join("");
-  wrap.innerHTML = form + (b2cSm.length ? `<div class="ideas-list">${rows}</div>` : '<div class="empty-state">No social media ideas yet.</div>');
+  };
+  const active = [...pinned, ...open];
+  const activeHtml = active.length
+    ? `<div class="ideas-list">${active.map(rowHtml).join("")}</div>`
+    : `<div class="empty-state">${b2cSm.length ? "Everything has been posted." : "No social media ideas yet."}</div>`;
+  const postedHtml = posted.length ? `
+    <details class="b2csm-posted-section" id="b2csm-posted-section"${b2cSmPostedOpen ? " open" : ""}>
+      <summary>Posted (${posted.length})</summary>
+      <div class="ideas-list">${posted.map(rowHtml).join("")}</div>
+    </details>` : "";
+  wrap.innerHTML = form + activeHtml + postedHtml;
+  const ps = document.getElementById("b2csm-posted-section");
+  if (ps) ps.addEventListener("toggle", () => { b2cSmPostedOpen = ps.open; });
 
   wrap.querySelectorAll(".b2csm-row").forEach(d => d.addEventListener("toggle", () => {
     if (d.open) openB2cSm.add(d.dataset.id); else openB2cSm.delete(d.dataset.id);

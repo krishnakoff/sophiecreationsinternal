@@ -533,6 +533,14 @@ body.role-none .view { display:none !important; }
 body.role-director .cash-mark-btn { display:none !important; }
 
 /* ---------- B2C SM tab (reuses .idea-row) ---------- */
+.b2csm-row.is-pinned{ background:var(--accent-tint); }
+.b2csm-pin{ flex:none; font-size:13px; }
+.b2csm-posted-section{ margin-top:18px; }
+.b2csm-posted-section > summary{ cursor:pointer; font-size:13px; font-weight:700; color:var(--muted); padding:6px 2px; list-style:none; }
+.b2csm-posted-section > summary::-webkit-details-marker{ display:none; }
+.b2csm-posted-section > summary::before{ content:"\25B8"; display:inline-block; margin-right:6px; transition:transform .15s; }
+.b2csm-posted-section[open] > summary::before{ transform:rotate(90deg); }
+.b2csm-posted-section .ideas-list{ margin-top:6px; opacity:.8; }
 .b2csm-ref{ flex:none; font-size:12px; font-weight:600; color:var(--accent); text-decoration:none; white-space:nowrap; }
 .b2csm-ref:hover{ text-decoration:underline; }
 .b2csm-posted{ flex:none; appearance:none; border:1px solid var(--hairline); background:var(--panel-2); color:var(--muted); font-family:inherit; font-size:11px; font-weight:700; padding:2px 8px; border-radius:999px; cursor:pointer; white-space:nowrap; }
