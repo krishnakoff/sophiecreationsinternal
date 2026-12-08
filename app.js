@@ -542,10 +542,18 @@ function renderIdeas() {
         ${i.details ? `<div class="idea-details">${escapeHtml(i.details)}</div>` : ""}
         ${i.example ? `<div class="idea-example-label">Example</div><blockquote class="idea-example">${escapeHtml(i.example)}</blockquote>` : ""}
         ${!i.details && !i.example ? `<div class="idea-details muted">No details yet.</div>` : ""}
+        ${(i.attachments || []).length ? `<div class="idea-example-label">Attachments</div><div class="idea-files">${i.attachments.map(f => `
+          <button type="button" class="idea-file" data-path="${escapeHtml(f.path)}" data-name="${escapeHtml(f.name)}">📎 ${escapeHtml(f.name)}${f.size ? ` <span class="muted">(${(f.size / 1048576).toFixed(1)} MB)</span>` : ""} <b>Download</b></button>`).join("")}</div>` : ""}
       </div>
     </details>`).join("")}</div>`;
   wrap.querySelectorAll(".idea-row").forEach(d => d.addEventListener("toggle", () => {
     if (d.open) openIdeas.add(d.dataset.id); else openIdeas.delete(d.dataset.id);
+  }));
+  // Files live in the private "idea-files" storage bucket (staff-only); download via a short-lived signed URL.
+  wrap.querySelectorAll(".idea-file").forEach(btn => btn.addEventListener("click", async () => {
+    const { data, error } = await sb.storage.from("idea-files").createSignedUrl(btn.dataset.path, 300, { download: btn.dataset.name });
+    if (error || !data) { alert("Couldn't get the file: " + (error ? error.message : "unknown error")); return; }
+    window.open(data.signedUrl, "_blank", "noopener");
   }));
 }
 

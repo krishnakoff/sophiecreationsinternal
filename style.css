@@ -556,6 +556,10 @@ body.role-director .cash-mark-btn { display:none !important; }
 .b2csm-form-actions .add-item-btn{ margin-top:0; }
 .b2csm-save{ appearance:none; border:0; background:var(--accent); color:#fff; font-family:inherit; font-size:12.5px; font-weight:700; padding:8px 16px; border-radius:7px; cursor:pointer; }
 .b2csm-save:disabled{ opacity:.6; }
+.idea-files{ display:flex; flex-direction:column; gap:6px; margin-top:2px; }
+.idea-file{ align-self:flex-start; appearance:none; border:1px solid var(--hairline); background:var(--panel-2); color:var(--ink); font-family:inherit; font-size:12.5px; padding:6px 10px; border-radius:8px; cursor:pointer; text-align:left; }
+.idea-file b{ color:var(--accent); margin-left:6px; }
+.idea-file:hover{ border-color:var(--accent); }
 .idea-example{ margin:0; padding:8px 12px; border-left:3px solid var(--accent); background:var(--panel-2); border-radius:0 8px 8px 0; font-size:13px; font-style:italic; white-space:pre-wrap; }
 .pf-internal{ margin-left:6px; padding:1px 6px; border-radius:999px; background:#FCE5CD; color:#8a4a12; font-size:10px; letter-spacing:0; text-transform:none; }
 .pf-pricing{ background:var(--panel); border:1px solid var(--hairline); border-radius:10px; padding:10px 12px; }
