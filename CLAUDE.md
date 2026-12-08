@@ -811,6 +811,12 @@ for later" etc., insert a row — don't put it in the to-do list:
 - `details` — what they want and why, plus any constraints mentioned.
 - `example` — a message, link or reference that inspired it (quote it verbatim).
 - `status` — `idea` (default) → `planned` → `in_progress` → `done`, or `parked`.
+- `attachments` — files for the idea (migration `2026-12-08-idea-attachments.sql`). Upload the file
+  to the private Storage bucket `idea-files` (`POST $SUPABASE_URL/storage/v1/object/idea-files/<YYYY-MM-DD>/<slug>.<ext>`
+  with the service key), then set `attachments` to `[{"name": "<original file name>", "path": "<YYYY-MM-DD>/<slug>.<ext>", "size": <bytes>, "added": "<YYYY-MM-DD>"}]`
+  (append to the existing array). The Ideas tab shows a Download button that opens a 5-minute signed URL; only
+  admin/director can read the bucket. When Krishna says he'll delete his local copy, download it back and compare
+  sha256 before telling him it's safe.
 
 ```bash
 curl -s -X POST "$SUPABASE_URL/rest/v1/ideas" \
