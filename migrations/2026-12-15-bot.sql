@@ -89,3 +89,7 @@ insert into public.bot_settings (key, value) values
   ('do_not_answer', '[]'::jsonb),                    -- numbers / IG ids the bot must stay silent for
   ('retention_months', '24'::jsonb)
 on conflict (key) do nothing;
+
+-- Data API grants (Supabase no longer auto-grants new tables)
+grant select, insert, update, delete on public.bot_conversations, public.bot_messages, public.bot_events, public.bot_knowledge, public.bot_settings to authenticated, service_role;
+grant usage, select on sequence public.bot_messages_id_seq, public.bot_events_id_seq to authenticated, service_role;
