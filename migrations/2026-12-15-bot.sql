@@ -93,3 +93,24 @@ on conflict (key) do nothing;
 -- Data API grants (Supabase no longer auto-grants new tables)
 grant select, insert, update, delete on public.bot_conversations, public.bot_messages, public.bot_events, public.bot_knowledge, public.bot_settings to authenticated, service_role;
 grant usage, select on sequence public.bot_messages_id_seq, public.bot_events_id_seq to authenticated, service_role;
+
+-- Link to the shared B2C lead table (public.b2c_leads, migration 2026-12-16-b2c-leads.sql)
+alter table public.bot_conversations add column if not exists b2c_lead_id uuid references public.b2c_leads(id) on delete set null;
+create index if not exists bot_conversations_b2c_lead_idx on public.bot_conversations (b2c_lead_id);
+
+-- Raw webhook capture (360dialog posts land here first; processed separately)
+create table if not exists public.bot_webhook_raw (
+  id bigserial primary key,
+  received_at timestamptz not null default now(),
+  source text not null default '360dialog',
+  payload jsonb,
+  raw text,
+  processed boolean not null default false
+);
+alter table public.bot_webhook_raw enable row level security;
+drop policy if exists "bot read admin director" on public.bot_webhook_raw;
+drop policy if exists "bot write admin" on public.bot_webhook_raw;
+create policy "bot read admin director" on public.bot_webhook_raw for select to authenticated using (public.app_role() in ('admin','director'));
+create policy "bot write admin" on public.bot_webhook_raw for all to authenticated using (public.app_role() = 'admin') with check (public.app_role() = 'admin');
+grant select, insert, update, delete on public.bot_webhook_raw to authenticated, service_role;
+grant usage, select on sequence public.bot_webhook_raw_id_seq to authenticated, service_role;
