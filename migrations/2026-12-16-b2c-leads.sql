@@ -21,6 +21,9 @@ create table if not exists public.b2c_leads (
   email text default '',
   answers jsonb not null default '{}'::jsonb,  -- raw form answers, as Meta sent them
   brief jsonb not null default '{}'::jsonb,    -- bot's brief: product, budget, deadline, specs, location
+  ring_size text default '',               -- as the client gives it (e.g. "US 6.5", "HK 13", "M")
+  bangle_size text default '',             -- e.g. "2.6", "63 mm", "S"
+  bracelet_size text default '',           -- e.g. "16 cm", "6.5 in"
   status text not null default 'new'
     check (status in ('new', 'contacted', 'qualifying', 'qualified', 'appointment',
                       'handed_over', 'won', 'lost', 'not_a_fit')),
@@ -85,11 +88,14 @@ begin
     v_phone := null;                     -- keep the lead, drop an unusable number (raw stays in answers)
   end if;
   insert into b2c_leads (owner_id, source, meta_lead_id, campaign_name, ad_name, form_name,
-                         full_name, phone_e164, email, answers, created_at)
+                         full_name, phone_e164, email, answers, ring_size, bangle_size, bracelet_size,
+                         created_at)
   values (v_owner, 'meta_lead_form', nullif(p_lead->>'meta_lead_id', ''),
           coalesce(p_lead->>'campaign_name', ''), coalesce(p_lead->>'ad_name', ''),
           coalesce(p_lead->>'form_name', ''), coalesce(p_lead->>'full_name', ''), v_phone,
           coalesce(p_lead->>'email', ''), coalesce(p_lead->'answers', '{}'::jsonb),
+          coalesce(p_lead->>'ring_size', ''), coalesce(p_lead->>'bangle_size', ''),
+          coalesce(p_lead->>'bracelet_size', ''),
           coalesce((p_lead->>'created_time')::timestamptz, now()))
   on conflict (meta_lead_id) where meta_lead_id is not null do nothing
   returning id into v_id;
