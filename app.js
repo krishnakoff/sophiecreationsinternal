@@ -68,7 +68,12 @@ async function initAuth() {
   const { data: { session: s } } = await sb.auth.getSession();
   session = s;
   renderShell();
-  sb.auth.onAuthStateChange((_event, s2) => { session = s2; renderShell(); });
+  sb.auth.onAuthStateChange((event, s2) => {
+    session = s2;
+    renderShell();
+    // Arrived from a "Forgot password" email: ask for the new password straight away.
+    if (event === "PASSWORD_RECOVERY") openPasswordModal("Set a new password");
+  });
 }
 
 document.getElementById("keep-signed-in").checked = keepSignedInPreferred();
@@ -83,6 +88,51 @@ document.getElementById("login-form").addEventListener("submit", async (e) => {
   errBox.hidden = true;
   const { error } = await sb.auth.signInWithPassword({ email, password });
   if (error) { errBox.textContent = error.message; errBox.hidden = false; }
+});
+
+// ---------- password: forgot (from login) + change (when signed in) ----------
+document.getElementById("forgot-password").addEventListener("click", async () => {
+  const email = document.getElementById("login-email").value.trim();
+  const errBox = document.getElementById("login-error");
+  const infoBox = document.getElementById("login-info");
+  errBox.hidden = true; infoBox.hidden = true;
+  if (!email) { errBox.textContent = "Type your email above first, then click Forgot password."; errBox.hidden = false; return; }
+  const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname });
+  if (error) { errBox.textContent = error.message; errBox.hidden = false; return; }
+  infoBox.textContent = "If that email has an account, a reset link is on its way. Open it on this device.";
+  infoBox.hidden = false;
+});
+
+function openPasswordModal(title) {
+  document.getElementById("pw-title").textContent = title || "Change password";
+  document.getElementById("pw-new").value = "";
+  document.getElementById("pw-confirm").value = "";
+  document.getElementById("pw-error").hidden = true;
+  document.getElementById("pw-ok").hidden = true;
+  document.getElementById("pw-save").disabled = false;
+  document.getElementById("pw-modal").hidden = false;
+  document.getElementById("pw-new").focus();
+}
+function closePasswordModal() { document.getElementById("pw-modal").hidden = true; }
+
+document.getElementById("change-password").addEventListener("click", () => openPasswordModal("Change password"));
+document.getElementById("pw-cancel").addEventListener("click", closePasswordModal);
+document.getElementById("pw-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const pw = document.getElementById("pw-new").value;
+  const pw2 = document.getElementById("pw-confirm").value;
+  const errBox = document.getElementById("pw-error");
+  const okBox = document.getElementById("pw-ok");
+  errBox.hidden = true; okBox.hidden = true;
+  if (pw.length < 8) { errBox.textContent = "Use at least 8 characters."; errBox.hidden = false; return; }
+  if (pw !== pw2) { errBox.textContent = "The two passwords don't match."; errBox.hidden = false; return; }
+  document.getElementById("pw-save").disabled = true;
+  const { error } = await sb.auth.updateUser({ password: pw });
+  document.getElementById("pw-save").disabled = false;
+  if (error) { errBox.textContent = error.message; errBox.hidden = false; return; }
+  okBox.textContent = "Password updated.";
+  okBox.hidden = false;
+  setTimeout(closePasswordModal, 1500);
 });
 
 document.getElementById("signout").addEventListener("click", async () => {

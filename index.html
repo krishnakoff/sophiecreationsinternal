@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Public+Sans:wght@400;600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=30">
+<link rel="stylesheet" href="style.css?v=31">
 </head>
 <body>
 
@@ -19,7 +19,23 @@
     <label>Password<input type="password" id="login-password" required autocomplete="current-password"></label>
     <label class="keep-signed-in"><input type="checkbox" id="keep-signed-in" checked>Keep me signed in</label>
     <div id="login-error" class="login-error" hidden></div>
+    <div id="login-info" class="login-info" hidden></div>
     <button type="submit">Sign in</button>
+    <button type="button" id="forgot-password" class="link-btn">Forgot password?</button>
+  </form>
+</div>
+
+<div id="pw-modal" class="pw-modal" hidden>
+  <form id="pw-form" class="login-card">
+    <h3 id="pw-title" class="pw-title">Change password</h3>
+    <label>New password<input type="password" id="pw-new" required minlength="8" autocomplete="new-password"></label>
+    <label>Confirm new password<input type="password" id="pw-confirm" required minlength="8" autocomplete="new-password"></label>
+    <div id="pw-error" class="login-error" hidden></div>
+    <div id="pw-ok" class="login-info" hidden></div>
+    <div class="pw-actions">
+      <button type="button" id="pw-cancel" class="link-btn">Cancel</button>
+      <button type="submit" id="pw-save">Save password</button>
+    </div>
   </form>
 </div>
 
@@ -39,6 +55,7 @@
         <button type="button" data-target="ideas">Ideas</button>
         <button type="button" data-target="b2csm">B2C SM</button>
       </nav>
+      <button type="button" id="change-password" class="signout-btn" title="Change your password">Password</button>
       <button type="button" id="signout" class="signout-btn" title="Sign out">Sign out</button>
     </div>
   </div>
@@ -106,6 +123,6 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script src="config.js?v=2"></script>
-<script src="app.js?v=45"></script>
+<script src="app.js?v=46"></script>
 </body>
 </html>
